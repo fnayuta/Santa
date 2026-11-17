@@ -132,11 +132,11 @@ body {
 .act.red { background: var(--vermilion); color: #fff; box-shadow: 0 3px 0 #8f2017; }
 .act.ghost { background: transparent; color: var(--ink); border: 1px solid var(--ink-dim); box-shadow: none; }
 .act.on { outline: 3px solid #fff; }
-#hand { display: flex; justify-content: center; align-items: flex-end; gap: 1px; min-height: calc(var(--hw) * 1.6 + 12px); padding-top: 12px; --w: var(--hw); }
+#hand { display: flex; justify-content: center; align-items: flex-end; gap: 1px; min-height: calc(var(--hw) * 1.6 + 12px); padding-top: 12px; --w: calc(var(--hw) * var(--hs, 1)); }
 #hand .t { --sl: calc(var(--w) * .2); cursor: pointer; transition: transform .08s; }
 #hand .t.sel { transform: translateY(-12px); }
 #hand .t.dim { filter: brightness(.55); }
-#hand .gap { width: calc(var(--hw) * .35); }
+#hand .gap { width: calc(var(--hw) * .35 * var(--hs, 1)); }
 
 /* 牌：象牙色の面 + 背の色が下に見える厚み */
 .t { --sl: calc(var(--w) * .12); display: inline-block; width: var(--w); height: calc(var(--w) * 1.33); flex: none; position: relative; overflow: hidden;
@@ -234,13 +234,13 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #backs1 .vmeld { flex-direction: column-reverse; }
 .vmelds .t { --w: calc(var(--rw) * .92 * var(--ms, 1)); --sl: calc(var(--w) * .08); }
 
-.mymelds { display: none; flex-direction: column; align-items: flex-end; row-gap: 3px; gap: calc(var(--hw) * .18); margin-left: calc(var(--hw) * .45); --w: calc(var(--hw) * .86); }
+.mymelds { display: none; flex-direction: column; align-items: flex-end; row-gap: 3px; gap: calc(var(--hw) * .18 * var(--hs, 1)); margin-left: calc(var(--hw) * .45 * var(--hs, 1)); --w: calc(var(--hw) * .86 * var(--hs, 1)); }
 .mymelds .meld { display: inline-flex; align-items: flex-end; }
 .mymelds .t { cursor: default; }
 .mrow { display: inline-flex; align-items: flex-end; gap: 4px; }
 .meinfo .melds { flex-direction: column; align-items: flex-end; row-gap: 3px; }
-.mymelds .mrow { display: inline-flex; align-items: flex-end; gap: calc(var(--hw) * .18); }
-.mymelds .mrow:first-child:not(:last-child) { --w: calc(var(--hw) * .6); }
+.mymelds .mrow { display: inline-flex; align-items: flex-end; gap: calc(var(--hw) * .18 * var(--hs, 1)); }
+.mymelds .mrow:first-child:not(:last-child) { --w: calc(var(--hw) * .6 * var(--hs, 1)); }
 /* 加槓：横向きの牌を2枚重ねる */
 .kstack { display: inline-flex; flex-direction: column; align-items: center; }
 .kstack .t { margin-bottom: 0; }
@@ -2598,7 +2598,22 @@ function renderHand() {
   for (const t of rest) html.push(one(t));
   if (drawn) { html.push('<span class="gap"></span>'); html.push(one(drawn)); }
   if (me.melds.length || me.nuki.length) html.push(`<span class="mymelds">${myMeldBlock(me)}</span>`);
-  $('hand').innerHTML = html.join('');
+  const hand = $('hand');
+  hand.innerHTML = html.join('');
+  fitHand(hand);
+}
+
+// 手牌（＋副露・抜き北）が画面の横幅からはみ出すときは、全体を縮めて収める
+function fitHand(hand) {
+  hand.style.setProperty('--hs', 1);
+  const avail = hand.clientWidth - 16;
+  for (let k = 0; k < 3; k++) {
+    const kids = [...hand.children];
+    const need = kids.reduce((a, el) => { const cs = getComputedStyle(el); return a + el.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0); }, 0) + Math.max(0, kids.length - 1);
+    if (avail <= 0 || need <= avail) break;
+    const cur = parseFloat(hand.style.getPropertyValue('--hs')) || 1;
+    hand.style.setProperty('--hs', (cur * avail / need * 0.99).toFixed(3));
+  }
 }
 
 function waitsText(tiles, meldN) {
