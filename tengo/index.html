@@ -78,6 +78,8 @@ body {
 .tag.riichi { background: var(--vermilion); color: #fff; }
 .tag.kiza { background: #e8e2cf; color: #3a2f12; }
 .tag.chip { border: 1px solid var(--gold); color: var(--gold); }
+.tag.aib { background: #2b7aa0; color: #fff; }
+.tag.aib.off { background: #4a5a56; color: #d8e2de; }
 .melds { display: flex; flex-wrap: wrap; gap: 3px; align-items: flex-end; }
 #card1 .melds { justify-content: flex-end; }
 .meld { display: inline-flex; align-items: flex-end; gap: 1px; }
@@ -14294,6 +14296,7 @@ function cardHTML(i) {
   const tags = [];
   if (p.riichi) tags.push(`<span class="tag riichi">${p.openRiichi ? 'オープン' : 'リーチ'}</span>`);
   if (p.chips) tags.push(`<span class="tag chip">${p.chips > 0 ? '+' : ''}${p.chips}枚</span>`);
+  if (i === 2) tags.push(kaedeBadge());
   const name = `<span class="nm">${p.name}</span>`;
   const head = i === 1 ? tags.join('') + name : name + tags.join('');
   const w = 'calc(var(--rw) * .95)';
@@ -14847,8 +14850,22 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function miaiStatusText() { return MI ? MI.statusText() : 'Miai：読み込めませんでした（内蔵CPUが代わりに打ちます）'; }
 function miaiLastErr() { return MI ? (MI.MIAI.lastErr || (MI.MIAI.state === 'error' ? MI.MIAI.err : '')) : ''; }
 const miaiEastOnly = () => !R2 && settings.length === 'tonpu';
+// カエデの名前の横の表示：いま Miai が打っているか、代わりに内蔵CPUが打っているか
+let kaedeAgent = null;
+function kaedeBadge() {
+  const st = MI ? MI.MIAI.state : 'error';
+  const a = kaedeAgent;
+  if (st === 'ready' && a && a.active && !a.broken) return '<span class="tag aib">Miai</span>';
+  if (st === 'loading') return '<span class="tag aib off">Miai 読み込み中</span>';
+  if (st === 'ready' && a && !a.active) return '<span class="tag aib off">Miai 次の局から</span>';
+  return '<span class="tag aib off">内蔵CPU代打ち</span>';
+}
 if (MI) {
-  MI.MIAI.onchange = () => { try { const el = document.getElementById('miaiStatus'); if (el) el.textContent = miaiStatusText(); } catch (e) {} };
+  let lastBadge = '';
+  MI.MIAI.onchange = () => {
+    try { const el = document.getElementById('miaiStatus'); if (el) el.textContent = miaiStatusText(); } catch (e) {}
+    try { const b = kaedeBadge(); if (b !== lastBadge) { lastBadge = b; render(); } } catch (e) {}
+  };
   try { MI.ensure(miaiEastOnly()); } catch (e) { console.warn('Miai', e); }
 }
 
@@ -14861,6 +14878,7 @@ function startGame() {
   pendingTurn = pendingCall = null; selectedId = null; riichiMode = false;
   let kaede;
   try { kaede = MI ? new MI.MiaiAgent(NAMES[2], 2) : new AI.CpuAgent(NAMES[2]); } catch (e) { kaede = new AI.CpuAgent(NAMES[2]); }
+  kaedeAgent = kaede.observe ? kaede : null;
   const agents = [human, new DennouAgent(NAMES[1]), kaede];
   const onEv = kaede.observe ? (ev, d, g) => { try { kaede.observe(ev, d, g); } catch (e) { console.warn('Miai', e); } return onEvent(ev, d, g); } : onEvent;
   game = new S.Game(agents, R2 ? { rules: 'r2' } : { length: settings.length, goldChip: settings.goldChip }, { event: onEv, handEnd, gameEnd, pause });
