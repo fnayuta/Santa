@@ -1,0 +1,30 @@
+{
+  "name": "三麻 テンゴ",
+  "short_name": "三麻テンゴ",
+  "description": "電脳麻将AIと打つ三人麻雀（赤3金1・北抜き・白ポッチ・テンゴ・順位点30-0-30・チップ1枚100円）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a2420",
+  "theme_color": "#3a1219",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
