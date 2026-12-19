@@ -844,8 +844,8 @@ function payments(han, ym, isDealer, tsumo) {
 const DEFAULT_OPTS = {
   length: 'hanchan',   // 'tonpu' | 'hanchan'
   startPoints: 35000,
-  returnPoints: 40000,
-  oka: 15,
+  returnPoints: 35000,
+  oka: 0,
   uma: [30, 0, -30],   // 順位ウマ（1位/2位/3位）
   goldChip: 1,
   ippatsuChip: 1,
@@ -1560,7 +1560,7 @@ G.SANMA = {
 <script>
 
 // ===== CPU思考 v5（手出し・ツモ切りの読み＋1向聴の2手先評価）：学習した和了率・当たり率・打点で、円換算の期待値を最大化する =====
-// テンゴ：1,000点 = スコア1 = 50円、チップ1枚 = 100円 として評価する。
+// 点3：1,000点 = スコア1 = 30円、チップ1枚 = 50円 として評価する。
 (function (G) {
 'use strict';
 const S = G.SANMA;
@@ -1583,17 +1583,17 @@ const DEFAULT_PARAMS = {
   blockBonus: 0.4,    // 自分が和了ることで他家の和了を防ぐ価値
   callMargin: 0,       // 鳴きに必要な期待値の上乗せ（円）
   damaWinBoost: 1.15,  // ダマのときの和了率の上がり方
-  tenpaiYen: 75,       // 流局時テンパイの価値（円、ノーテン罰符）
-  dealerBonusYen: 185, // 親の連荘の価値（円）：テンゴ換算
+  tenpaiYen: 45,       // 流局時テンパイの価値（円、ノーテン罰符）：点3換算
+  dealerBonusYen: 111, // 親の連荘の価値（円）：点3換算
   breakMargin: 0.3,    // 向聴を戻すのに必要な期待値の上回り幅
   look2: 0.5,          // 1向聴で2手先の待ちの広さを和了率に反映する強さ（0で無効）
   look2Ref: 4,         // 2手先の待ち枚数の基準（自己対戦での平均 約4.0枚）
   flowYen: 0,          // 相手が親の局で自分が和了ると親が流れる価値（円）
-  orasu: 0,            // オーラスでトップ（オカ+15=750円）の取り/守りを考える強さ（0で無効）
+  orasu: 0,            // オーラスでトップの取り/守りを考える強さ（0で無効。オカなし）
 };
-const OKA_YEN = 750;
+const OKA_YEN = 0;   // オカなし
 
-const PT = 0.05, CHIP = 100;
+const PT = 0.03, CHIP = 50;
 // 読み込み時点の学習テーブルを使う（別テーブルのAIと同時に比較できるように）
 const LT4 = G.SANMA_LT4, WR = G.SANMA_WR;
 
@@ -13590,7 +13590,7 @@ const PARTS = ['models/riichi-3p-2612-1.wasm', 'models/riichi-3p-2612-2.wasm'];
 const PART_FILE_SIZE = 25398433;
 const MODEL_SIZE = 50796808;
 const MODEL_SHA256 = 'a5e36dd77e476705a3f0f54f508a3d48d8472cf13945b261e148e90afb12ac24';
-const BOT = 'B';            // 順位点 +40/0/−40（3つの中でテンゴの 30-0-30＋オカに近いもの）
+const BOT = 'B';            // 順位点 +40/0/−40（3つの中で 30-0-30・オカなしに近いもの）
 const SEAT = 2;             // カエデの席
 const TIMEOUT_MS = 15000;   // これより遅いときはその1手だけ内蔵CPUが打つ
 
@@ -14085,8 +14085,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) SFX.
 
 // ---------- 累計記録（この端末のブラウザに保存） ----------
 const REC_KEY = KEYP + 'records-v1';
-// 収支の換算：1つ目はテンゴ（スコア1＝50円）・チップ1枚＝100円。2つ目はチップだけ（1枚＝100円、点数ではお金は動かない）
-const YEN_PT = R2 ? 0 : 50, YEN_CHIP = R2 ? 200 : 100;
+// 収支の換算：1つ目は点3（スコア1＝30円）・チップ1枚＝50円。2つ目はチップだけ（1枚＝100円、点数ではお金は動かない）
+const YEN_PT = R2 ? 0 : 30, YEN_CHIP = R2 ? 200 : 50;
 function emptySeat() { return { games: 0, ranks: [0, 0, 0], score: 0, chips: 0, yen: 0, hands: 0, wins: 0, tsumo: 0, dealIns: 0, riichi: 0, winPts: 0, yakuman: 0 }; }
 function emptyRec() { return { seats: [emptySeat(), emptySeat(), emptySeat()], games: 0, ranks: [0, 0, 0], score: 0, chips: 0, yen: 0, hands: 0, wins: 0, tsumo: 0, dealIns: 0, riichi: 0, calls: 0, winPts: 0, yakuman: 0, best: null, history: [] }; }
 let recOK = true;
@@ -14574,7 +14574,7 @@ function gameEnd(st, g, again) {
     <div class="recbig ${myYen >= 0 ? 'plus' : 'minus'}" style="font-size:24px;margin-top:10px">今回 ${yenFmt(myYen)}</div>
     <div class="muted" style="text-align:center">累計 ${yenFmt(records.yen)}（${records.games}半荘）</div>
     ${R2 && g.endBonus && g.endBonus.length ? `<div class="muted">持ち点のチップ：${g.endBonus.map(b => `${g.players[b.seat].name} +${b.n}枚（${g.players[b.from].name}から）`).join('・')}${new Set(g.endBonus.map(b => b.from)).size > 1 ? '（ラスが同点のため折半）' : ''}</div>` : ''}
-    <p class="muted">${R2 ? '収支はチップだけで計算（チップ1枚＝200円）。点数ではお金は動きません。' : 'スコアは 35,000点持ち40,000点返し・トップにオカ+15・順位点 30-0-30（1位+30、2位±0、3位−30）。テンゴ（スコア1＝50円）、チップ1枚＝100円。'}</p>
+    <p class="muted">${R2 ? '収支はチップだけで計算（チップ1枚＝200円）。点数ではお金は動きません。' : 'スコアは 35,000点持ち35,000点返し（オカなし）・順位点 30-0-30（1位+30、2位±0、3位−30）。点3（スコア1＝30円）、チップ1枚＝50円。'}</p>
     <button class="btn" type="button" id="againBtn">もう一度</button>
     <button class="btn alt" type="button" id="recBtn2">成績を見る</button>`, R2);
   $('againBtn').onclick = () => { hideModal(); openStart(); };
@@ -14602,7 +14602,7 @@ const RULES = `<div class="rules">
   <b>役</b> 数え役満は14翻から。萬子の混一色は役満。流し倍満あり（鳴かれたら無効、和了扱い）。<b>オープンリーチ</b>あり（2翻、手牌をすべて公開、供託2,000点）。<br>
   <b>パオ</b> 大三元の3つ目・大四喜の4つ目を鳴かせた人が責任払い。ツモなら全額（チップも）、ほかの人からのロンなら放銃者と半分ずつ。<br>
   <b>チップ</b> 金・一発・裏ドラに付く。金2枚を使って和了ると追加で2枚。役満・数え役満は和了時10枚。北を4枚抜いた時点で1枚オール。飛ばした人に2枚（ダブロンで飛んだら2人に2枚ずつ）。<br>
-  <b>その他</b> チーなし。35,000点持ち40,000点返し（オカ+15）、順位点 30-0-30、ノーテン罰符あり、ダブロンあり（供託は放銃者の下家側）。収支はテンゴ（1,000点＝50円）・チップ1枚＝100円で計算。<br>
+  <b>その他</b> チーなし。35,000点持ち35,000点返し（オカなし）、順位点 30-0-30、ノーテン罰符あり、ダブロンあり（供託は放銃者の下家側）。収支は点3（1,000点＝30円）・チップ1枚＝50円で計算。<br>
   <b>電脳</b> 電脳麻将の思考ルーチン（@kobalab/majiang-ai v1.3.0、MIT License、© Satoshi Kobayashi）をサンマ向けに調整して使っています。このファイルに同梱しています（ネット不要）。読み込めないときは内蔵CPUが代わりに打ちます。<br>
   <b>カエデ</b> <b>Miai Mahjong by nanomena</b> の三人麻雀AIです（重み riichi-3p-2612、Miai Model License 1.0。推論エンジン Mikiri、MIT License、© 2026 nanomena）。重みも推論エンジンもこのファイルに入っていて（ネット不要）、WebGPUが使えなければWASMで推論します。赤3金1（金の5だけを赤5として伝えます）・白ポッチ・オープンリーチ・チップなどはMiaiのルールにないので近似です。順位点の設定は Miai の B（+40/0/−40）。読み込めないときは内蔵CPUが代わりに打ちます。
   <details><summary>ライセンス</summary><p>カエデの思考：Miai Mahjong by nanomena。モデルの重み riichi-3p-2612（https://github.com/nanomena/mikiri/releases/tag/v2612）は Miai Model License 1.0 に従って使っています。</p><p>Mikiri（https://github.com/nanomena/mikiri）MIT License, Copyright (c) 2026 nanomena<br>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></details>
