@@ -1,8 +1,12 @@
 // ゲーム本体（index.html）は毎回ネットの最新版を取りに行き、オフラインの時だけ保存済みの版を使う。
 // → 更新は index.html を上書きするだけで反映される。片づけるのは自分のアプリの古い保存だけ
-const CACHE = 'sanma-tengo-net1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+const CACHE = 'sanma-tengo-net2';
+// 小さいファイルだけ先に保存する。ゲーム本体（約70MB）は1回だけ取りに行き、失敗してもインストールは止めない
+const FILES = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES).then(() => c.match('./index.html')).then(hit => hit ? null : c.add('./index.html').catch(() => {}))));
+  self.skipWaiting();
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith('sanma-tengo-')).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const req = e.request;
